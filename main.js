@@ -6,6 +6,8 @@ const procs = new Map(); let pid = 0;
 const HIDDEN_ARG = '--hidden';
 const startHidden = process.argv.includes(HIDDEN_ARG);
 const canManageLoginItem = () => process.platform === 'win32' && app.isPackaged;
+const quoteWinPath = p => (p && !p.startsWith('"') ? `"${p}"` : p);
+const loginExecPath = quoteWinPath(process.execPath);
 if (canManageLoginItem()) app.setAppUserModelId('app.voxa.dictation');
 
 function show() { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
@@ -13,8 +15,8 @@ app.on('second-instance', show);
 
 function getLoginItemState() {
   if (!canManageLoginItem()) return { supported: false, launchAtLogin: false, startMinimized: false };
-  const plain = app.getLoginItemSettings({ path: process.execPath, args: [] });
-  const hidden = app.getLoginItemSettings({ path: process.execPath, args: [HIDDEN_ARG] });
+  const plain = app.getLoginItemSettings({ path: loginExecPath, args: [] });
+  const hidden = app.getLoginItemSettings({ path: loginExecPath, args: [HIDDEN_ARG] });
   const launchAtLogin = Boolean(plain.executableWillLaunchAtLogin);
   const startMinimized = launchAtLogin && Boolean(hidden.openAtLogin);
   return { supported: true, launchAtLogin, startMinimized };
@@ -62,21 +64,22 @@ ipcMain.handle('app.setLoginItem', (_, opts) => {
     app.setLoginItemSettings({
       openAtLogin: true,
       enabled: true,
-      path: process.execPath,
+      path: loginExecPath,
       args: opts.startMinimized ? [HIDDEN_ARG] : []
     });
   } else {
-    const items = app.getLoginItemSettings({ path: process.execPath }).launchItems;
+    const items = app.getLoginItemSettings({ path: loginExecPath }).launchItems;
     if (Array.isArray(items)) {
       for (const it of items) {
         if (it && it.scope === 'user' && it.name) {
-          app.setLoginItemSettings({ openAtLogin: false, path: it.path || process.execPath, args: [], name: it.name });
-          app.setLoginItemSettings({ openAtLogin: false, path: it.path || process.execPath, args: [HIDDEN_ARG], name: it.name });
+          const itemPath = quoteWinPath(it.path || process.execPath);
+          app.setLoginItemSettings({ openAtLogin: false, path: itemPath, args: [], name: it.name });
+          app.setLoginItemSettings({ openAtLogin: false, path: itemPath, args: [HIDDEN_ARG], name: it.name });
         }
       }
     }
-    app.setLoginItemSettings({ openAtLogin: false, path: process.execPath, args: [] });
-    app.setLoginItemSettings({ openAtLogin: false, path: process.execPath, args: [HIDDEN_ARG] });
+    app.setLoginItemSettings({ openAtLogin: false, path: loginExecPath, args: [] });
+    app.setLoginItemSettings({ openAtLogin: false, path: loginExecPath, args: [HIDDEN_ARG] });
   }
   const actual = getLoginItemState();
   if (actual.launchAtLogin !== opts.launchAtLogin || (opts.launchAtLogin && actual.startMinimized !== opts.startMinimized)) {

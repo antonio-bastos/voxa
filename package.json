@@ -16,5 +16,5 @@
     "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": true, "createStartMenuShortcut": true },
     "msi": { "oneClick": false, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": true, "createStartMenuShortcut": true }
   },
-  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.1.8" }
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.1.8", "resedit": "^1.7.0" }
 }
